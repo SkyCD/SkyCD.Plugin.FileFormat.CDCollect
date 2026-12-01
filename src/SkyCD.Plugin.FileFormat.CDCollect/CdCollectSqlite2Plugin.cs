@@ -24,7 +24,8 @@ public sealed class CdCollectSqlite2Plugin : IFileFormatPluginCapability, IConte
             Span<byte> header = stackalloc byte[CdCollectSqlite2Source.Signature.Length];
             if (stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) != header.Length ||
                 !header.SequenceEqual(CdCollectSqlite2Source.Signature)) return false;
-            return CdCollectSqlite2Parser.HasCatalogSchema(stream);
+            CdCollectSqlite2Parser.ValidateCatalogTables(stream);
+            return true;
         }
         catch (Exception) { return false; }
         finally { stream.Position = position; }

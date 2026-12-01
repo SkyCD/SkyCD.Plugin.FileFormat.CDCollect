@@ -98,14 +98,12 @@ public static class CdCollectSqlite2Parser
         }
     }
 
-    internal static bool HasCatalogSchema(Stream source)
+    internal static void ValidateCatalogTables(Stream source)
     {
         using var reader = new CdCollectSqlite2Source(source, CancellationToken.None);
-        var tables = CatalogTables(reader);
-        Resolve(tables, "cds", MediaColumns);
-        var files = tables.ContainsKey("files_v1") ? "files_v1" : "files";
-        Resolve(tables, files, FileColumns + (files == "files_v1" ? ",location" : ""));
-        return true;
+        // A catalog with recognizable tables belongs to this reader even if its layout is unsupported.
+        // Leave layout validation to Parse so Open can show the migration guidance.
+        _ = CatalogTables(reader);
     }
 
     private static Dictionary<string, Sqlite2Row> CatalogTables(CdCollectSqlite2Source reader)

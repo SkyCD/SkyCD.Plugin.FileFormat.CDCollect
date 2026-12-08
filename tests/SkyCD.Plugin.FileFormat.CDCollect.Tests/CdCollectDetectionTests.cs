@@ -13,7 +13,7 @@ public sealed class CdCollectDetectionTests
         using var workspace = new TestWorkspace();
         var dbPath = CdCollectTestHelper.EnsureSampleV4DatabaseExists(workspace);
 
-        var plugin = new CdCollectPlugin();
+        var plugin = new CdCollectPlugin(TestTemporaryFiles.Instance);
         using var fileStream = File.OpenRead(dbPath);
 
         var canHandle = plugin.CanHandleContent(fileStream, "mycatalog.db");
@@ -27,7 +27,7 @@ public sealed class CdCollectDetectionTests
         using var workspace = new TestWorkspace();
         var dbPath = CdCollectTestHelper.EnsureSampleV4DatabaseExists(workspace);
 
-        var plugin = new CdCollectPlugin();
+        var plugin = new CdCollectPlugin(TestTemporaryFiles.Instance);
         using var fileStream = File.OpenRead(dbPath);
 
         var canHandle = plugin.CanHandleContent(fileStream, "backup.cdcollect");
@@ -40,7 +40,7 @@ public sealed class CdCollectDetectionTests
         using var workspace = new TestWorkspace();
         var dbPath = CdCollectTestHelper.EnsureNonCdCollectDatabaseExists(workspace);
 
-        var plugin = new CdCollectPlugin();
+        var plugin = new CdCollectPlugin(TestTemporaryFiles.Instance);
         using var fileStream = File.OpenRead(dbPath);
 
         var canHandle = plugin.CanHandleContent(fileStream, "non-cdcollect.db");
@@ -50,7 +50,7 @@ public sealed class CdCollectDetectionTests
     [Fact]
     public void CanHandleContent_InvalidBytes_ReturnsFalse()
     {
-        var plugin = new CdCollectPlugin();
+        var plugin = new CdCollectPlugin(TestTemporaryFiles.Instance);
         using var stream = new MemoryStream([1, 2, 3, 4, 5]);
 
         var canHandle = plugin.CanHandleContent(stream, "invalid.db");
@@ -60,7 +60,7 @@ public sealed class CdCollectDetectionTests
     [Fact]
     public void CanHandleContent_EmptyStream_ReturnsFalse()
     {
-        var plugin = new CdCollectPlugin();
+        var plugin = new CdCollectPlugin(TestTemporaryFiles.Instance);
         using var stream = new MemoryStream();
 
         var canHandle = plugin.CanHandleContent(stream, "empty.db");

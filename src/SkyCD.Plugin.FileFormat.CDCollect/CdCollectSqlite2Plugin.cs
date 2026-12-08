@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.IO;
 using System.Threading;
@@ -8,7 +9,7 @@ using SkyCD.Plugin.FileFormat.CDCollect.Parsing;
 namespace SkyCD.Plugin.FileFormat.CDCollect;
 
 /// <summary>Assembly-discovered, read-only legacy SQLite 2 catalog capability.</summary>
-public sealed class CdCollectSqlite2Plugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class CdCollectSqlite2Plugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat => new(
         FormatId: "cdcollect-sqlite2", DisplayName: "Legacy CDCollect SQLite 2 Catalog (cds.db)",
@@ -35,7 +36,7 @@ public sealed class CdCollectSqlite2Plugin : IFileFormatPluginCapability, IConte
     {
         try
         {
-            var report = CdCollectSqlite2Parser.Parse(request.Source, request.Progress, cancellationToken,
+            var report = CdCollectSqlite2Parser.Parse(temporaryFiles, request.Source, request.Progress, cancellationToken,
                 request.SourcePath ?? (request.Source as FileStream)?.Name);
             return Task.FromResult(new FileFormatReadResult { Success = true, Payload = report });
         }

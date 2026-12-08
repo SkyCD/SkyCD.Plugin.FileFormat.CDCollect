@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -9,7 +10,6 @@ using Microsoft.Data.Sqlite;
 using SkyCD.Native.Sqlite2;
 using SkyCD.Plugin.FileFormat.CDCollect.Exceptions;
 using SkyCD.Plugin.FileFormat.CDCollect.Models;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.FileFormat.CDCollect.Parsing;
 
@@ -20,7 +20,7 @@ public static class CdCollectSqlite2Parser
     private static readonly Regex Identifier = new("^\\s*(?:\"(?<name>[A-Za-z_][A-Za-z_0-9]*)\"|\\[(?<name>[A-Za-z_][A-Za-z_0-9]*)\\]|(?<name>[A-Za-z_][A-Za-z_0-9]*))\\s+(?<declaration>.+)$",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
-    public static CdCollectReportDocument Parse(Stream source, IProgress<int>? progress = null,
+    public static CdCollectReportDocument Parse(IPluginTemporaryFileService temporaryFiles, Stream source, IProgress<int>? progress = null,
         CancellationToken cancellationToken = default, string? sourcePath = null)
     {
         using var reader = new CdCollectSqlite2Source(source, cancellationToken);
@@ -39,7 +39,7 @@ public static class CdCollectSqlite2Parser
         }
         if (fileTable == "files" ? version != 0 : version != 4)
             throw new CdCollectSqlite2VersionException(version.ToString(CultureInfo.InvariantCulture));
-        using var database = TemporaryDatabase.CreateNew(".db");
+        using var database = temporaryFiles.Create("catalog.db");
         try
         {
             using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -90,7 +90,7 @@ public static class CdCollectSqlite2Parser
                 }
             }
             using var converted = File.OpenRead(database.Path);
-            return CdCollectParser.Parse(converted, progress, cancellationToken, sourcePath);
+            return CdCollectParser.Parse(temporaryFiles, converted, progress, cancellationToken, sourcePath);
         }
         catch (SqliteException ex)
         {

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -10,7 +11,6 @@ using Microsoft.Data.Sqlite;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.CDCollect.Exceptions;
 using SkyCD.Plugin.FileFormat.CDCollect.Models;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.FileFormat.CDCollect.Export;
 
@@ -25,7 +25,7 @@ internal static class CdCollectWriter
         CREATE TABLE compplugins (mime TEXT UNIQUE, program TEXT, arguments TEXT);
         """;
 
-    public static void Write(FileFormatWriteRequest request, CancellationToken token)
+    public static void Write(IPluginTemporaryFileService temporaryFiles, FileFormatWriteRequest request, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var options = new JsonSerializerOptions();
@@ -53,7 +53,7 @@ internal static class CdCollectWriter
         var children = rows.Where(r => Text(r, "ParentId").Length != 0)
             .ToLookup(r => Text(r, "ParentId"), StringComparer.Ordinal);
         var visited = new HashSet<string>(StringComparer.Ordinal);
-        using var database = TemporaryDatabase.CreateNew(".db");
+        using var database = temporaryFiles.Create("catalog.db");
         using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         { DataSource = database.Path, Pooling = false }.ConnectionString))
         {

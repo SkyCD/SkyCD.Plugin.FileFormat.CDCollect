@@ -17,7 +17,7 @@ public sealed class CdCollectSqlite2DetectionTests
         using var source = File.OpenRead(Fixture(fileName));
         source.Position = 5;
 
-        Assert.Equal(expected, new CdCollectSqlite2Plugin().CanHandleContent(source, fileName));
+        Assert.Equal(expected, new CdCollectSqlite2Plugin(TestTemporaryFiles.Instance).CanHandleContent(source, fileName));
         Assert.Equal(5, source.Position);
     }
 
@@ -26,8 +26,8 @@ public sealed class CdCollectSqlite2DetectionTests
     {
         const string fileName = "unsupported-columns.db";
         using var source = File.OpenRead(Fixture(fileName));
-        var sqlite2 = new CdCollectSqlite2Plugin();
-        Assert.False(new CdCollectPlugin().CanHandleContent(source, fileName));
+        var sqlite2 = new CdCollectSqlite2Plugin(TestTemporaryFiles.Instance);
+        Assert.False(new CdCollectPlugin(TestTemporaryFiles.Instance).CanHandleContent(source, fileName));
         Assert.True(sqlite2.CanHandleContent(source, fileName));
 
         var result = await sqlite2.ReadAsync(new FileFormatReadRequest

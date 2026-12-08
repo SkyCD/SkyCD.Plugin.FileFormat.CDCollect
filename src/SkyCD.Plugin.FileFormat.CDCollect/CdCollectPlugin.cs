@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.IO;
 using System.Threading;
@@ -6,14 +7,13 @@ using Microsoft.Data.Sqlite;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.CDCollect.Export;
 using SkyCD.Plugin.FileFormat.CDCollect.Parsing;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.FileFormat.CDCollect;
 
 /// <summary>
 /// File format capability plugin for importing and exporting CDcollect SQLite database catalogs (*.db, *.cdcollect).
 /// </summary>
-public sealed class CdCollectPlugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability, IDataLossAwareFileFormatCapability
+public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability, IDataLossAwareFileFormatCapability
 {
     private static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
 
@@ -70,7 +70,7 @@ public sealed class CdCollectPlugin : IFileFormatPluginCapability, IContentAware
                 try
                 {
                     stream.Position = 0;
-                    using var database = TemporaryDatabase.CopyFrom(stream, ".db");
+                    using var database = temporaryFiles.CopyFromAsync(stream, "catalog.db").GetAwaiter().GetResult();
                     using var conn = new SqliteConnection(
                         $"Data Source={database.Path};Mode=ReadOnly;Pooling=False");
                     conn.Open();
@@ -104,6 +104,7 @@ public sealed class CdCollectPlugin : IFileFormatPluginCapability, IContentAware
         try
         {
             var document = CdCollectParser.Parse(
+                temporaryFiles,
                 request.Source,
                 request.Progress,
                 cancellationToken,
@@ -135,7 +136,7 @@ public sealed class CdCollectPlugin : IFileFormatPluginCapability, IContentAware
     {
         try
         {
-            CdCollectWriter.Write(request, cancellationToken);
+            CdCollectWriter.Write(temporaryFiles, request, cancellationToken);
             return Task.FromResult(new FileFormatWriteResult { Success = true });
         }
         catch (OperationCanceledException) { throw; }

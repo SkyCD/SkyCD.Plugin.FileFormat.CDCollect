@@ -1,6 +1,9 @@
 using SkyCD.SDK.Services;
 using System;
 using System.IO;
+using System.Collections.Generic;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.Plugin.FileFormat.CDCollect.Import;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
@@ -9,7 +12,7 @@ using SkyCD.Plugin.FileFormat.CDCollect.Parsing;
 namespace SkyCD.Plugin.FileFormat.CDCollect;
 
 /// <summary>Assembly-discovered, read-only legacy SQLite 2 catalog capability.</summary>
-public sealed class CdCollectSqlite2Plugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class CdCollectSqlite2Plugin(IPluginTemporaryFileService temporaryFiles) : IFileReader, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat => new(
         FormatId: "cdcollect-sqlite2", DisplayName: "Legacy CDCollect SQLite 2 Catalog (cds.db)",
@@ -32,25 +35,11 @@ public sealed class CdCollectSqlite2Plugin(IPluginTemporaryFileService temporary
         finally { stream.Position = position; }
     }
 
-    public Task<FileFormatReadResult> ReadAsync(FileFormatReadRequest request, CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var report = CdCollectSqlite2Parser.Parse(temporaryFiles, request.Source, request.Progress, cancellationToken,
-                request.SourcePath ?? (request.Source as FileStream)?.Name);
-            return Task.FromResult(new FileFormatReadResult { Success = true, Payload = report });
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception ex)
-        {
-            return Task.FromResult(new FileFormatReadResult { Success = false, Error = ex.Message });
-        }
-    }
-
-    public Task<FileFormatWriteResult> WriteAsync(FileFormatWriteRequest request, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(new FileFormatWriteResult
-        { Success = false, Error = "Legacy CDCollect SQLite 2 catalogs are read-only. Export with cdcollect-db to SQLite 3 instead." });
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(CdCollectRecords.ReadAsync(sourcePath,
+            (source, token) => CdCollectSqlite2Parser.Parse(temporaryFiles, source, null, token, sourcePath),
+            metadata, cancellationToken), metadata.AsReadOnly());
     }
 }

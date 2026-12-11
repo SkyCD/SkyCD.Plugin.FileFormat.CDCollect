@@ -17,8 +17,8 @@ internal sealed class CdCollectSqlite2Source : IDisposable
     internal CdCollectSqlite2Source(Stream source, CancellationToken token)
     {
         try { database = new Sqlite2Database(source, token); }
-        catch (Sqlite2UnsupportedFormatException ex) { throw new CdCollectSqlite2VersionException($"SQLite storage format {ex.Format}"); }
-        catch (Sqlite2Exception ex) { throw new CdCollectSqlite2CorruptException(ex.Message); }
+        catch (Sqlite2UnsupportedFormatException ex) { throw new CdCollectSqlite2UnsupportedStorageFormatException(ex.Format); }
+        catch (Sqlite2Exception ex) { throw new CdCollectSqlite2ReadException(ex); }
     }
 
     internal IReadOnlyList<Sqlite2Row> ReadTable(uint root)
@@ -33,7 +33,7 @@ internal sealed class CdCollectSqlite2Source : IDisposable
                         tables[page] = name;
             return rows;
         }
-        catch (Sqlite2Exception ex) { throw new CdCollectSqlite2CorruptException(ex.Message); }
+        catch (Sqlite2Exception ex) { throw new CdCollectSqlite2ReadException(ex); }
     }
 
     public void Dispose() => database.Dispose();

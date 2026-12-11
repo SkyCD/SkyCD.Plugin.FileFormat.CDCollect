@@ -50,7 +50,7 @@ public static class CdCollectParser
         }
         catch (SqliteException ex)
         {
-            throw new CdCollectCorruptDatabaseException(ex.Message);
+            throw new CdCollectSqliteReadException(ex);
         }
     }
 
@@ -58,7 +58,7 @@ public static class CdCollectParser
     {
         if (!stream.CanRead)
         {
-            throw new CdCollectCorruptDatabaseException("Stream is not readable.");
+            throw new CdCollectUnreadableSourceException();
         }
 
         var initialPos = stream.CanSeek ? stream.Position : -1;
@@ -68,14 +68,14 @@ public static class CdCollectParser
             var bytesRead = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
             if (bytesRead < 16)
             {
-                throw new CdCollectCorruptDatabaseException("File is empty or truncated.");
+                throw new CdCollectTruncatedSourceException();
             }
 
             for (var i = 0; i < 16; i++)
             {
                 if (header[i] != SqliteHeader[i])
                 {
-                    throw new CdCollectInvalidFormatException("Stream does not contain a valid SQLite 3 database header.");
+                    throw new CdCollectInvalidSqliteHeaderException();
                 }
             }
         }
@@ -111,12 +111,12 @@ public static class CdCollectParser
         }
         catch (Exception ex)
         {
-            throw new CdCollectCorruptDatabaseException($"Failed to open SQLite database: {ex.Message}");
+            throw new CdCollectSqliteOpenException(ex.Message);
         }
 
         if (!HasCatalogSchema(connection))
         {
-            throw new CdCollectInvalidFormatException("Required catalog tables or columns are missing; expected a CDCollect cds3.db database.");
+            throw new CdCollectRequiredSchemaMissingException();
         }
         var version = GetDatabaseVersion(connection);
         if (version != 4 && !(version == 0 && !TableExists(connection, "files_v1")))
@@ -146,7 +146,7 @@ public static class CdCollectParser
 
         var mediaIds = cds.Select(cd => cd.Id).ToHashSet();
         if (filesByCd.Keys.Any(id => !mediaIds.Contains(id)))
-            throw new CdCollectCorruptDatabaseException("File entries reference missing media.");
+            throw new CdCollectMissingFileMediaException();
         var rows = BuildCatalogRows(cds, filesByCd, out var totalSize, out var totalDirs, out var totalFiles);
 
         ImportThumbnails(rows, sourcePath, cancellationToken);
@@ -179,7 +179,7 @@ public static class CdCollectParser
         if (!reader.Read() || reader.IsDBNull(0) ||
             !int.TryParse(reader.GetValue(0).ToString(), out var version) || reader.Read())
         {
-            throw new CdCollectCorruptDatabaseException("Expected exactly one integer schema version. Restore a valid version-4 backup.");
+            throw new CdCollectInvalidSchemaVersionException();
         }
         return version;
     }
@@ -258,7 +258,7 @@ public static class CdCollectParser
     {
         if (!TableExists(connection, "cds"))
         {
-            throw new CdCollectInvalidFormatException("Required 'cds' table not found in database.");
+            throw new CdCollectRequiredCdsTableMissingException();
         }
 
         var cds = new List<CdRecord>();
@@ -453,7 +453,7 @@ public static class CdCollectParser
             var nodeId = $"{cdIdStr}_n{nodeIndex}";
             if (rec.Type is not (0 or 1) || rec.Size < 0 ||
                 rec.PathKey.Length == 0 || pathToNodeId.ContainsKey(rec.PathKey))
-                throw new CdCollectCorruptDatabaseException("Invalid entry type, size, or duplicate/empty hierarchy key.");
+                throw new CdCollectInvalidCatalogEntryException();
             var isDirectory = rec.Type == 0;
 
             // Determine ParentId
@@ -465,7 +465,7 @@ public static class CdCollectParser
                 {
                     var parentPathKey = rec.PathKey[..lastColon];
                     if (!pathToNodeId.TryGetValue(parentPathKey, out var foundParentId))
-                        throw new CdCollectCorruptDatabaseException($"Missing hierarchy parent '{parentPathKey}'.");
+                        throw new CdCollectMissingHierarchyParentException(parentPathKey);
                     parentId = foundParentId;
                 }
                 pathToNodeId[rec.PathKey] = nodeId;

@@ -35,10 +35,10 @@ public static class CdCollectSqlite2Parser
             var versions = reader.ReadTable(versionTable.Root);
             if (versions.Count != 1 || !int.TryParse(Value(versions[0], versionTable, "ver"), NumberStyles.Integer,
                     CultureInfo.InvariantCulture, out version))
-                throw new CdCollectSqlite2VersionException("invalid version row");
+                throw new CdCollectSqlite2InvalidVersionRowException();
         }
         if (fileTable == "files" ? version != 0 : version != 4)
-            throw new CdCollectSqlite2VersionException(version.ToString(CultureInfo.InvariantCulture));
+            throw new CdCollectSqlite2UnsupportedCatalogVersionException(version.ToString(CultureInfo.InvariantCulture));
         using var database = temporaryFiles.Create("catalog.db");
         try
         {
@@ -65,7 +65,7 @@ public static class CdCollectSqlite2Parser
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         if (row.Values.Length != table.Columns.Length)
-                            throw new CdCollectSqlite2CorruptException($"field count does not match table {name}");
+                            throw new CdCollectSqlite2UnexpectedFieldCountException(name);
                         var values = columns.Select(column => (object?)Value(row, table, column) ?? DBNull.Value).ToArray();
                         foreach (var column in columns.Where(c => c is "id" or "cd_id" or "year" or "month" or "day" or "size" or "type" or "packed"))
                         {
@@ -73,7 +73,7 @@ public static class CdCollectSqlite2Parser
                             if (values[index] is DBNull && column is not ("id" or "cd_id")) values[index] = 0L;
                             if (!long.TryParse(Convert.ToString(values[index], CultureInfo.InvariantCulture), NumberStyles.Integer,
                                     CultureInfo.InvariantCulture, out var integer))
-                                throw new CdCollectSqlite2CorruptException($"non-integer {name}.{column}");
+                                throw new CdCollectSqlite2InvalidIntegerException(name, column);
                             values[index] = integer;
                         }
                         Execute($"INSERT INTO {name} VALUES ({string.Join(',', columns.Select((_, i) => "$p" + i))})", values);
@@ -94,7 +94,7 @@ public static class CdCollectSqlite2Parser
         }
         catch (SqliteException ex)
         {
-            throw new CdCollectSqlite2CorruptException(ex.Message);
+            throw new CdCollectSqlite2ReadException(ex);
         }
     }
 
@@ -111,48 +111,48 @@ public static class CdCollectSqlite2Parser
         var tables = new Dictionary<string, Sqlite2Row>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in reader.ReadTable(2))
         {
-            if (row.Values.Length != 5) throw new CdCollectSqlite2CorruptException("invalid sqlite_master record");
+            if (row.Values.Length != 5) throw new CdCollectSqlite2InvalidMasterRecordException();
             if (row.Values[0] != "table") continue;
             var name = row.Values[1];
-            if (name is null || !tables.TryAdd(name, row)) throw new CdCollectSqlite2CorruptException("duplicate or missing table name");
+            if (name is null || !tables.TryAdd(name, row)) throw new CdCollectSqlite2DuplicateOrMissingTableNameException();
         }
         if (!tables.ContainsKey("cds") || (!tables.ContainsKey("files") && !tables.ContainsKey("files_v1")))
-            throw new CdCollectInvalidFormatException("SQLite 2 database does not contain the CDCollect cds/files catalog schema.");
+            throw new CdCollectInvalidSqlite2CatalogSchemaException();
         return tables;
     }
 
     private static Table Resolve(Dictionary<string, Sqlite2Row> tables, string name, string required)
     {
-        if (!tables.TryGetValue(name, out var row)) throw new CdCollectSqlite2VersionException($"missing table {name}");
+        if (!tables.TryGetValue(name, out var row)) throw new CdCollectSqlite2MissingTableException(name);
         if (!uint.TryParse(row.Values[3], NumberStyles.None, CultureInfo.InvariantCulture, out var root))
-            throw new CdCollectSqlite2CorruptException($"invalid root page for {name}");
+            throw new CdCollectSqlite2InvalidTableRootException(name);
         var sql = row.Values[4] ?? "";
         var open = sql.IndexOf('(');
         var close = sql.LastIndexOf(')');
         if (!sql.StartsWith("CREATE TABLE", StringComparison.OrdinalIgnoreCase) || open < 0 || close <= open || sql.Length > 65536)
-            throw new CdCollectSqlite2VersionException($"unrecognized {name} definition");
+            throw new CdCollectSqlite2InvalidTableDefinitionException(name);
         var columns = new List<string>();
         string? primaryKey = null;
         foreach (var declaration in sql[(open + 1)..close].Split(','))
         {
             var match = Identifier.Match(declaration);
-            if (!match.Success) throw new CdCollectSqlite2VersionException($"unrecognized {name} columns");
+            if (!match.Success) throw new CdCollectSqlite2InvalidTableColumnsException(name);
             var column = match.Groups["name"].Value;
             if (columns.Contains(column, StringComparer.OrdinalIgnoreCase))
-                throw new CdCollectSqlite2CorruptException($"duplicate column in {name}");
+                throw new CdCollectSqlite2DuplicateColumnException(name);
             columns.Add(column);
             if (Regex.IsMatch(match.Groups["declaration"].Value, "^INTEGER\\s+PRIMARY\\s+KEY(?:\\s|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking))
                 primaryKey = column;
         }
         if (columns.Count > 128 || required.Split(',').Any(c => !columns.Contains(c, StringComparer.OrdinalIgnoreCase)))
-            throw new CdCollectSqlite2VersionException($"unrecognized {name} columns");
+            throw new CdCollectSqlite2InvalidTableColumnsException(name);
         return new Table(root, columns.ToArray(), primaryKey);
     }
 
     private static string? Value(Sqlite2Row row, Table table, string column)
     {
         var index = Array.FindIndex(table.Columns, c => c.Equals(column, StringComparison.OrdinalIgnoreCase));
-        if (index < 0 || index >= row.Values.Length) throw new CdCollectSqlite2CorruptException("missing record field");
+        if (index < 0 || index >= row.Values.Length) throw new CdCollectSqlite2MissingRecordFieldException();
         return row.Values[index] ?? (column.Equals(table.PrimaryKey, StringComparison.OrdinalIgnoreCase)
             ? row.RowId.ToString(CultureInfo.InvariantCulture) : null);
     }

@@ -5,7 +5,7 @@ exceptions:
         cd_collect:
           exceptions:
             cd_collect_empty_catalog_exception: "„CDCollect“ kataloge nėra laikmenų įrašų."
-            cd_collect_export_file_size_limit_exception: "Įrašo dydis viršija „CDCollect“ 32 bitų ribą."
+            cd_collect_export_file_size_limit_exception: "Įrašo „{0}“ dydis viršija „CDCollect“ 32 bitų ribą."
             cd_collect_export_hierarchy_cycle_exception: "Katalogo hierarchijoje yra ciklas."
             cd_collect_invalid_catalog_entry_exception: "Kataloge yra netinkamas įrašo tipas, dydis arba hierarchijos raktas."
             cd_collect_invalid_export_node_id_exception: "Kiekvienam eksportuojamam įrašui reikia unikalaus, netuščio ID."
@@ -13,9 +13,9 @@ exceptions:
             cd_collect_invalid_sqlite2_catalog_schema_exception: "„SQLite 2“ duomenų bazėje nėra „CDCollect“ katalogo schemos."
             cd_collect_invalid_sqlite_header_exception: "Failas neturi tinkamos „SQLite 3“ antraštės."
             cd_collect_missing_export_media_exception: "Prieš eksportuodami perkelkite failus ir aplankus į laikmenas."
-            cd_collect_missing_export_parent_exception: "Trūksta eksportuojamo įrašo pirminio elemento."
+            cd_collect_missing_export_parent_exception: "Eksportuojamas įrašas nurodo trūkstamą pirminį elementą „{0}“."
             cd_collect_missing_file_media_exception: "Kai kurie katalogo failai nurodo trūkstamas laikmenas."
-            cd_collect_missing_hierarchy_parent_exception: "Trūksta katalogo įrašo pirminio elemento."
+            cd_collect_missing_hierarchy_parent_exception: "Katalogo įrašas nurodo trūkstamą pirminį elementą „{0}“."
             cd_collect_nested_export_media_exception: "„CDCollect“ nepalaiko laikmenų kitose laikmenose."
             cd_collect_query_exception: "Nepavyko įvykdyti „CDCollect“ duomenų bazės užklausos."
             cd_collect_required_cds_table_missing_exception: "Duomenų bazėje trūksta būtinos cds lentelės."

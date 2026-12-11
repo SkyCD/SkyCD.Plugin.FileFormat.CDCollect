@@ -5,7 +5,7 @@ exceptions:
         cd_collect:
           exceptions:
             cd_collect_empty_catalog_exception: "The CDCollect catalog contains no media entries."
-            cd_collect_export_file_size_limit_exception: "An entry exceeds the CDCollect 32-bit file size limit."
+            cd_collect_export_file_size_limit_exception: "Entry “{0}” exceeds the CDCollect 32-bit file size limit."
             cd_collect_export_hierarchy_cycle_exception: "The catalog hierarchy contains a cycle."
             cd_collect_invalid_catalog_entry_exception: "The catalog contains an invalid entry type, size, or hierarchy key."
             cd_collect_invalid_export_node_id_exception: "Each exported entry needs a unique, nonempty ID."
@@ -13,9 +13,9 @@ exceptions:
             cd_collect_invalid_sqlite2_catalog_schema_exception: "The SQLite 2 database is missing the CDCollect catalog schema."
             cd_collect_invalid_sqlite_header_exception: "The file does not have a valid SQLite 3 header."
             cd_collect_missing_export_media_exception: "Place files and folders inside media before exporting."
-            cd_collect_missing_export_parent_exception: "An exported entry is missing its parent."
+            cd_collect_missing_export_parent_exception: "An exported entry references missing parent “{0}”."
             cd_collect_missing_file_media_exception: "Some catalog files reference missing media."
-            cd_collect_missing_hierarchy_parent_exception: "A catalog entry is missing its parent."
+            cd_collect_missing_hierarchy_parent_exception: "A catalog entry references missing parent “{0}”."
             cd_collect_nested_export_media_exception: "CDCollect does not support media nested inside other media."
             cd_collect_query_exception: "The CDCollect database query failed."
             cd_collect_required_cds_table_missing_exception: "The database is missing the required cds table."

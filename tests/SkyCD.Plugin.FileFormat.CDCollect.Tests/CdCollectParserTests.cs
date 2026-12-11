@@ -104,13 +104,13 @@ public sealed class CdCollectParserTests
         var dbPath = CdCollectTestHelper.EnsureNonCdCollectDatabaseExists(workspace);
 
         using var stream = File.OpenRead(dbPath);
-        Assert.Throws<CdCollectInvalidFormatException>(() => CdCollectParser.Parse(TestTemporaryFiles.Instance, stream));
+        Assert.ThrowsAny<CdCollectInvalidFormatException>(() => CdCollectParser.Parse(TestTemporaryFiles.Instance, stream));
     }
 
     [Fact]
     public void Parse_CorruptStream_ThrowsCdCollectCorruptDatabaseException()
     {
         using var stream = new MemoryStream([1, 2, 3]);
-        Assert.Throws<CdCollectCorruptDatabaseException>(() => CdCollectParser.Parse(TestTemporaryFiles.Instance, stream));
+        Assert.ThrowsAny<CdCollectCorruptDatabaseException>(() => CdCollectParser.Parse(TestTemporaryFiles.Instance, stream));
     }
 }

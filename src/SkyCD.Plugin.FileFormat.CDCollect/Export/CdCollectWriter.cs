@@ -33,20 +33,20 @@ internal static class CdCollectWriter
         var payload = request.Payload is CdCollectReportDocument report ? report.Rows : request.Payload;
         var json = JsonSerializer.SerializeToElement(payload, options);
         if (json.ValueKind != JsonValueKind.Array)
-            throw new CdCollectInvalidFormatException("Export requires a catalog row array.");
+            throw new CdCollectInvalidExportPayloadException();
         var rows = json.EnumerateArray().ToList();
         var nodes = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
         foreach (var row in rows)
         {
             var id = Text(row, "Id", "NodeId");
             if (id.Length == 0 || !nodes.TryAdd(id, row))
-                throw new CdCollectInvalidFormatException("Export requires nonempty, unique node IDs.");
+                throw new CdCollectInvalidExportNodeIdException();
         }
         foreach (var row in rows)
         {
             var parent = Text(row, "ParentId");
             if (parent.Length != 0 && !nodes.ContainsKey(parent))
-                throw new CdCollectInvalidFormatException($"Missing parent '{parent}'.");
+                throw new CdCollectMissingExportParentException(parent);
         }
         var roots = rows.Where(r => Text(r, "ParentId").Length == 0).ToList();
         if (roots.Count == 0) throw new CdCollectEmptyCatalogException();
@@ -65,7 +65,7 @@ internal static class CdCollectWriter
             {
                 token.ThrowIfCancellationRequested();
                 if (!IsType(root, "Media"))
-                    throw new CdCollectInvalidFormatException("Export requires Media roots; place loose files and folders inside media first.");
+                    throw new CdCollectMissingExportMediaException();
                 mediaId++;
                 visited.Add(Text(root, "Id", "NodeId"));
                 var props = Get(root, "Properties");
@@ -81,22 +81,22 @@ internal static class CdCollectWriter
                     token.ThrowIfCancellationRequested();
                     var node = item.Node;
                     if (!visited.Add(Text(node, "Id", "NodeId")))
-                        throw new CdCollectInvalidFormatException("Catalog hierarchy contains a cycle.");
+                        throw new CdCollectExportHierarchyCycleException();
                     if (IsType(node, "Media"))
-                        throw new CdCollectInvalidFormatException("Nested media cannot be represented in CDCollect.");
+                        throw new CdCollectNestedExportMediaException();
                     var directory = IsType(node, "Folder") || IsType(node, "NetworkFolder") || IsType(node, "NetworkResource");
                     var properties = Get(node, "Properties");
                     if (!long.TryParse(Text(node, "Size", "SizeBytes"), CultureInfo.InvariantCulture, out var size)) size = 0;
                     // CDCollect 0.6.x reads sizes as signed Int32. Fail rather than silently truncate.
                     if (size < 0 || size > int.MaxValue)
-                        throw new CdCollectInvalidFormatException($"Entry '{Text(node, "Name")}' exceeds CDCollect's signed 32-bit size limit.");
+                        throw new CdCollectExportFileSizeLimitException(Text(node, "Name"));
                     var packed = Text(properties, "IsPacked", "Packed");
                     Execute("INSERT INTO files_v1 VALUES ($a,$b,$c,$d,$e,$f,$g,$h,$i)", mediaId, item.Path,
                         Text(node, "Name"), Text(properties, "Info", "Comments", "Description"), size,
                         Text(properties, "MimeType", "Mime"), Text(properties, "Location", "Path") is { Length: > 0 } location ? location : item.Location,
                         directory ? 0 : 1, packed.Equals("true", StringComparison.OrdinalIgnoreCase) || packed == "1" ? 1 : 0);
                     if (!directory && children[Text(node, "Id", "NodeId")].Any() && packed != "true" && packed != "1")
-                        throw new CdCollectInvalidFormatException("Only folders or packed archives may contain children.");
+                        throw new CdCollectUnsupportedExportParentException();
                     EnqueueChildren(node, item.Path, item.Location.TrimEnd('/') + "/" + Text(node, "Name"));
                 }
 
@@ -111,7 +111,7 @@ internal static class CdCollectWriter
                 }
             }
             if (visited.Count != rows.Count)
-                throw new CdCollectInvalidFormatException("Catalog contains an unreachable hierarchy or cycle.");
+                throw new CdCollectUnreachableExportHierarchyException();
             transaction.Commit();
 
             void Execute(string sql, params object[] values)

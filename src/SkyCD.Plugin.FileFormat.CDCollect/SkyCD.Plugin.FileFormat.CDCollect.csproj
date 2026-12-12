@@ -16,7 +16,7 @@
         <AssemblyTitle>CDcollect Database</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.3</Version>
+        <Version>0.1.4</Version>
         <PackageId>SkyCD.Plugin.FileFormat.CDCollect</PackageId>
         <Description>Open CDCollect catalogs made with SQLite 2 or SQLite 3. Save catalogs in the SQLite 3 format.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>

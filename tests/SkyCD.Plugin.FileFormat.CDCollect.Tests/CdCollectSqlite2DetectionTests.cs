@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.Plugin.FileFormat.CDCollect.Exceptions;
 using Xunit;
 
 namespace SkyCD.Plugin.FileFormat.CDCollect.Tests;
@@ -30,16 +30,13 @@ public sealed class CdCollectSqlite2DetectionTests
         Assert.False(new CdCollectPlugin(TestTemporaryFiles.Instance).CanHandleContent(source, fileName));
         Assert.True(sqlite2.CanHandleContent(source, fileName));
 
-        var result = await sqlite2.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = sqlite2.SupportedFormat.FormatId,
-            Source = source,
-            FileName = fileName
-        });
+        var result = sqlite2.ReadAsync(Fixture(fileName));
+        await using var records = result.Records.GetAsyncEnumerator();
+        var error = await Assert.ThrowsAsync<CdCollectSqlite2InvalidTableColumnsException>(async () =>
+            await records.MoveNextAsync());
 
-        Assert.False(result.Success);
-        Assert.Contains("Supported layouts", result.Error);
-        Assert.Contains("SQLite 2.8-to-3 migration", result.Error);
+        Assert.Contains("Supported layouts", error.Message);
+        Assert.Contains("SQLite 2.8-to-3 migration", error.Message);
     }
 
     private static string Fixture(string fileName) =>

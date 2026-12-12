@@ -8,9 +8,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using Microsoft.Data.Sqlite;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.Plugin.FileFormat.CDCollect.Exceptions;
-using SkyCD.Plugin.FileFormat.CDCollect.Models;
 
 namespace SkyCD.Plugin.FileFormat.CDCollect.Export;
 
@@ -25,15 +24,13 @@ internal static class CdCollectWriter
         CREATE TABLE compplugins (mime TEXT UNIQUE, program TEXT, arguments TEXT);
         """;
 
-    public static void Write(IPluginTemporaryFileService temporaryFiles, FileFormatWriteRequest request, CancellationToken token)
+    public static long Write(IPluginTemporaryFileService temporaryFiles, string destinationPath,
+        IReadOnlyList<CatalogRecord> records, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var options = new JsonSerializerOptions();
         options.Converters.Add(new JsonStringEnumConverter());
-        var payload = request.Payload is CdCollectReportDocument report ? report.Rows : request.Payload;
-        var json = JsonSerializer.SerializeToElement(payload, options);
-        if (json.ValueKind != JsonValueKind.Array)
-            throw new CdCollectInvalidExportPayloadException();
+        var json = JsonSerializer.SerializeToElement(records, options);
         var rows = json.EnumerateArray().ToList();
         var nodes = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
         foreach (var row in rows)
@@ -126,8 +123,9 @@ internal static class CdCollectWriter
 
         token.ThrowIfCancellationRequested();
         using var source = File.OpenRead(database.Path);
-        source.CopyTo(request.Target);
-        request.Progress?.Report(100);
+        using var target = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        source.CopyTo(target);
+        return target.Length;
     }
 
     private static JsonElement Get(JsonElement node, string name)

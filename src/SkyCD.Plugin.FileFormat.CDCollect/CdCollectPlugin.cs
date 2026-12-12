@@ -1,6 +1,11 @@
+using System.Globalization;
+using System.Linq;
 using SkyCD.SDK.Services;
 using System;
 using System.IO;
+using System.Collections.Generic;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.Plugin.FileFormat.CDCollect.Import;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
@@ -13,7 +18,7 @@ namespace SkyCD.Plugin.FileFormat.CDCollect;
 /// <summary>
 /// File format capability plugin for importing and exporting CDcollect SQLite database catalogs (*.db, *.cdcollect).
 /// </summary>
-public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability, IDataLossAwareFileFormatCapability
+public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) : IFileReader, IFileWriter, IContentAwareFileFormatCapability
 {
     private static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
 
@@ -26,13 +31,24 @@ public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) 
             CanRead: true,
             CanWrite: true);
 
-    public bool PreservesCatalogScope => false;
+    public async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
+        IAsyncEnumerable<CatalogRecord> records, CancellationToken cancellationToken = default)
+    {
+        var entries = new List<FileFormatDataLossEntry>();
+        await foreach (var record in records.WithCancellation(cancellationToken))
+        {
+            var properties = record.Properties.ToDictionary(static pair => pair.Key,
+                static pair => Convert.ToString(pair.Value, CultureInfo.InvariantCulture), StringComparer.Ordinal);
+            entries.Add(new FileFormatDataLossEntry(record.Id, record.ParentId, record.Name, record.Kind.ToString(),
+                record.Size, record.Status, properties)
+            { ContentsState = record.ContentsState.ToString() });
+        }
 
-    public FileFormatDataLossAssessment AssessDataLoss(FileFormatDataLossRequest request) =>
-        new(FileFormatDataLossAssessmentBuilder.AssessEntries(request,
+        return FileFormatDataLossAssessmentBuilder.AssessEntries(
+            new FileFormatDataLossRequest(SupportedFormat.FormatId, fileName, entries, [], CultureInfo.CurrentUICulture.Name),
             FileFormatEntryFieldSupport.Id | FileFormatEntryFieldSupport.ParentId |
-            FileFormatEntryFieldSupport.Kind | FileFormatEntryFieldSupport.Size |
-            FileFormatEntryFieldSupport.Properties));
+            FileFormatEntryFieldSupport.Kind | FileFormatEntryFieldSupport.Size | FileFormatEntryFieldSupport.Properties);
+    }
 
     /// <summary>
     /// Inspects the stream content to verify if it represents a CDcollect SQLite database.
@@ -97,52 +113,27 @@ public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) 
         }
     }
 
-    public Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var document = CdCollectParser.Parse(
-                temporaryFiles,
-                request.Source,
-                request.Progress,
-                cancellationToken,
-                request.SourcePath ?? (request.Source as FileStream)?.Name);
-
-            return Task.FromResult(new FileFormatReadResult
-            {
-                Success = true,
-                Payload = document
-            });
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            return Task.FromResult(new FileFormatReadResult
-            {
-                Success = false,
-                Error = exception.Message
-            });
-        }
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(CdCollectRecords.ReadAsync(sourcePath,
+            (source, token) => CdCollectParser.Parse(temporaryFiles, source, null, token, sourcePath),
+            metadata, cancellationToken), metadata.AsReadOnly());
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
+    public async Task<long> WriteAsync(
+        string destinationPath,
+        IAsyncEnumerable<CatalogRecord> records,
+        IReadOnlyDictionary<string, object?>? metadata = null,
         CancellationToken cancellationToken = default)
     {
-        try
+        var rows = new List<CatalogRecord>();
+        await foreach (var record in records.WithCancellation(cancellationToken))
         {
-            CdCollectWriter.Write(temporaryFiles, request, cancellationToken);
-            return Task.FromResult(new FileFormatWriteResult { Success = true });
+            rows.Add(record);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception exception)
-        {
-            return Task.FromResult(new FileFormatWriteResult { Success = false, Error = exception.Message });
-        }
+
+        return await Task.Run(() => CdCollectWriter.Write(temporaryFiles, destinationPath, rows, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
     }
 }

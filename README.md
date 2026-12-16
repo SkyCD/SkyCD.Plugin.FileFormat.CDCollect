@@ -114,5 +114,3 @@ Not supported:
 
   The tests create their own current-layout catalog files in code and read small checked-in
   older-layout fixture files, so running them needs no CDCollect installation.
-
-Licensed under [MIT](LICENSE). Bundled dependencies keep their own licenses.

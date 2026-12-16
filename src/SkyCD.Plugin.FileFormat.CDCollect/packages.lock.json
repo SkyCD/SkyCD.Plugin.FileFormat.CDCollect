@@ -15,9 +15,9 @@
       },
       "SkyCD.Native.Sqlite2": {
         "type": "Direct",
-        "requested": "[0.1.0-ci.11, )",
-        "resolved": "0.1.0-ci.11",
-        "contentHash": "GpTUtEPb+EnYz97YvDF0k+nHUugudmqtwG17zwwRoHeOoBxxGlV3JIGN1Aqw1AsljlY016v3oLgdCQGFuUD2FA=="
+        "requested": "[0.1.2.2817, )",
+        "resolved": "0.1.2.2817",
+        "contentHash": "w8cJ4FTH6nH1xeSsVMaJ/IbN9Fksar94zNZzOI967ttmb8Gr2AmE7OUZ+SKLUSMO267rgMlpKT3tKYXnfygFpQ=="
       },
       "SkyCD.SDK": {
         "type": "Direct",

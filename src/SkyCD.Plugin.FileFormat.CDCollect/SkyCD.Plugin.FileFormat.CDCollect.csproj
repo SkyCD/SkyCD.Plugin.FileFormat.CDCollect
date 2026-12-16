@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
-        <PackageReference Include="SkyCD.Native.Sqlite2" Version="0.1.0-ci.11" />
+        <PackageReference Include="SkyCD.Native.Sqlite2" Version="0.1.2.2817" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
     </ItemGroup>
     <ItemGroup>

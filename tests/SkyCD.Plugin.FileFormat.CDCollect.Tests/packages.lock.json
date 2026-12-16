@@ -89,8 +89,8 @@
       },
       "SkyCD.Native.Sqlite2": {
         "type": "Transitive",
-        "resolved": "0.1.0-ci.11",
-        "contentHash": "GpTUtEPb+EnYz97YvDF0k+nHUugudmqtwG17zwwRoHeOoBxxGlV3JIGN1Aqw1AsljlY016v3oLgdCQGFuUD2FA=="
+        "resolved": "0.1.2.2817",
+        "contentHash": "w8cJ4FTH6nH1xeSsVMaJ/IbN9Fksar94zNZzOI967ttmb8Gr2AmE7OUZ+SKLUSMO267rgMlpKT3tKYXnfygFpQ=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -177,7 +177,7 @@
         "dependencies": {
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "SQLitePCLRaw.lib.e_sqlite3": "[2.1.14, )",
-          "SkyCD.Native.Sqlite2": "[0.1.0-ci.11, )",
+          "SkyCD.Native.Sqlite2": "[0.1.2.2817, )",
           "SkyCD.SDK": "[3.0.0-alpha.86, 3.0.0-alpha.86]"
         }
       }

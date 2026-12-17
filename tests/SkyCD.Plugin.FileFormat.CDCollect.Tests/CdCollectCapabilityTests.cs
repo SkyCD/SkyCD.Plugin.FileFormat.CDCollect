@@ -1,3 +1,4 @@
+using SkyCD.Testing;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -20,7 +21,7 @@ public sealed class CdCollectCapabilityTests
         IFileWriter writer = capability;
         IFileReader reader = capability;
 
-        var bytes = await writer.WriteAsync(path, new CatalogRecord[]
+        var bytes = await writer.WriteAsync(path, new InMemoryCatalogRepository(new CatalogRecord[]
         {
             new("disk", "Test disk", CatalogRecordKind.Media),
             new("file", "test.txt", CatalogRecordKind.File)
@@ -29,7 +30,7 @@ public sealed class CdCollectCapabilityTests
                 Size = 24,
                 Properties = new Dictionary<string, object?> { ["Info"] = "Example" }
             }
-        }.ToAsyncEnumerable());
+        }));
 
         Assert.Equal(new FileInfo(path).Length, bytes);
         var result = reader.ReadAsync(path);

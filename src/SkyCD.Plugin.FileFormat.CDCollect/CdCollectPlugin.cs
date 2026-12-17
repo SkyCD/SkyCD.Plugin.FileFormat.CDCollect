@@ -32,8 +32,9 @@ public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) 
             CanWrite: true);
 
     public async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
-        IAsyncEnumerable<CatalogRecord> records, CancellationToken cancellationToken = default)
+        ICatalogReadRepository catalog, CancellationToken cancellationToken = default)
     {
+        var records = catalog.ReadDocumentsAsync(cancellationToken);
         var entries = new List<FileFormatDataLossEntry>();
         await foreach (var record in records.WithCancellation(cancellationToken))
         {
@@ -123,10 +124,11 @@ public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) 
 
     public async Task<long> WriteAsync(
         string destinationPath,
-        IAsyncEnumerable<CatalogRecord> records,
+        ICatalogReadRepository catalog,
         IReadOnlyDictionary<string, object?>? metadata = null,
         CancellationToken cancellationToken = default)
     {
+        var records = catalog.ReadDocumentsAsync(cancellationToken);
         var rows = new List<CatalogRecord>();
         await foreach (var record in records.WithCancellation(cancellationToken))
         {

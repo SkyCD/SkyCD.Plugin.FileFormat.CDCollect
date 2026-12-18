@@ -28,7 +28,7 @@ public sealed class CdCollectCapabilityTests
             {
                 ParentId = "disk",
                 Size = 24,
-                Properties = new Dictionary<string, object?> { ["Info"] = "Example" }
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection { ["Info"] = "Example" }
             }
         }));
 

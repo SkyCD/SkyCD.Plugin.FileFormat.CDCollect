@@ -99,6 +99,12 @@ Not supported:
 - **Helper programs**: the external programs a catalog lists for reading file details and unpacking
   archives are neither imported nor saved.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [SQLitePCLRaw.lib.e_sqlite3](third-party-licenses/SQLitePCLRaw.lib.e_sqlite3) (Apache-2.0)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.CDCollect/issues).

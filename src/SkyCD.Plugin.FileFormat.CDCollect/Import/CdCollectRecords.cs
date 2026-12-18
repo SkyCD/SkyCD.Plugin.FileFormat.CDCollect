@@ -32,7 +32,7 @@ internal static class CdCollectRecords
             {
                 ParentId = (string?)row["ParentId"],
                 Size = (long)row["Size"]!,
-                Properties = (Dictionary<string, object?>)row["Properties"]!
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection((Dictionary<string, object?>)row["Properties"]!)
             };
         }
 

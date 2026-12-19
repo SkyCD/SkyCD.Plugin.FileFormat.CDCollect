@@ -13,7 +13,7 @@
         <Nullable>enable</Nullable>
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
-        <AssemblyTitle>CDcollect Database</AssemblyTitle>
+        <AssemblyTitle>CDCollect Fileformats</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
         <Version>0.1.6</Version>

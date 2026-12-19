@@ -4,7 +4,7 @@
 [![Downloads](https://img.shields.io/github/downloads/SkyCD/SkyCD.Plugin.FileFormat.CDCollect/total?style=flat-square)](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.CDCollect/releases)
 [![SkyCD v3.0+](https://img.shields.io/badge/SkyCD-v3.0%2B-blue?style=flat-square)](https://github.com/SkyCD/SkyCD/releases)
 
-# CDCollect
+# CDCollect Fileformats
 
 This plugin lets SkyCD open catalogs made by [CDCollect](https://sourceforge.net/projects/cdcollect/),
 a free CD and DVD cataloging program for Linux desktops, and to save your own catalog in the same
@@ -18,7 +18,7 @@ catalog file in the current layout; the file you opened is never changed.
 ### From the SkyCD marketplace (recommended)
 
 1. Open SkyCD and go to **Options → Plugins**.
-2. Search for "CDCollect" in the marketplace and choose **Install**.
+2. Search for "CDCollect Fileformats" in the marketplace and choose **Install**.
 3. SkyCD activates the plugin; restart is not required.
 
 ### Manual installation

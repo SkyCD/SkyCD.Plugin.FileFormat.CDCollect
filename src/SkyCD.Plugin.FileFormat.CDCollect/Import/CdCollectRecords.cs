@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -11,7 +12,7 @@ namespace SkyCD.Plugin.FileFormat.CDCollect.Import;
 
 internal static class CdCollectRecords
 {
-    internal static async IAsyncEnumerable<CatalogRecord> ReadAsync(
+    internal static async IAsyncEnumerable<CatalogItem> ReadAsync(
         string path,
         Func<Stream, CancellationToken, CdCollectReportDocument> parse,
         Dictionary<string, object?> metadata,
@@ -23,11 +24,11 @@ internal static class CdCollectRecords
         foreach (var row in document.Rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return new CatalogRecord((string)row["Id"]!, (string)row["Name"]!, row["Type"] switch
+            yield return new CatalogItem((string)row["Id"]!, (string)row["Name"]!, row["Type"] switch
             {
-                "Media" => CatalogRecordKind.Media,
-                "Folder" => CatalogRecordKind.Folder,
-                _ => CatalogRecordKind.File
+                "Media" => CatalogItemKind.Media,
+                "Folder" => CatalogItemKind.Folder,
+                _ => CatalogItemKind.File
             })
             {
                 ParentId = (string?)row["ParentId"],

@@ -1,4 +1,5 @@
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Models;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -35,11 +36,15 @@ public sealed class CdCollectSqlite2Plugin(IPluginTemporaryFileService temporary
         finally { stream.Position = position; }
     }
 
-    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
+    public async Task ReadAsync(string sourcePath, ICatalog catalog, CancellationToken cancellationToken = default)
     {
         var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
-        return new FileReadResult(CdCollectRecords.ReadAsync(sourcePath,
+        await catalog.Items.ReplaceAsync(CdCollectRecords.ReadAsync(sourcePath,
             (source, token) => CdCollectSqlite2Parser.Parse(temporaryFiles, source, null, token, sourcePath),
-            metadata, cancellationToken), metadata.AsReadOnly());
+            metadata, cancellationToken), cancellationToken);
+        foreach (var (name, value) in metadata)
+        {
+            catalog.Properties[name] = value;
+        }
     }
 }

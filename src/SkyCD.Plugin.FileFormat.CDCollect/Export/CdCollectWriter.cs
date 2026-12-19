@@ -1,4 +1,5 @@
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Models;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -25,7 +26,7 @@ internal static class CdCollectWriter
         """;
 
     public static long Write(IPluginTemporaryFileService temporaryFiles, string destinationPath,
-        IReadOnlyList<CatalogRecord> records, CancellationToken token)
+        IReadOnlyList<CatalogItem> records, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var options = new JsonSerializerOptions();

@@ -1,4 +1,5 @@
 using System.Globalization;
+using SkyCD.SDK.Models;
 using System.Linq;
 using SkyCD.SDK.Services;
 using System;
@@ -32,9 +33,9 @@ public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) 
             CanWrite: true);
 
     public async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
-        ICatalogReadRepository catalog, CancellationToken cancellationToken = default)
+        ICatalog catalog, CancellationToken cancellationToken = default)
     {
-        var records = catalog.ReadDocumentsAsync(cancellationToken);
+        var records = catalog.Items.GetAll(cancellationToken);
         var entries = new List<FileFormatDataLossEntry>();
         await foreach (var record in records.WithCancellation(cancellationToken))
         {
@@ -114,22 +115,25 @@ public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) 
         }
     }
 
-    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
+    public async Task ReadAsync(string sourcePath, ICatalog catalog, CancellationToken cancellationToken = default)
     {
         var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
-        return new FileReadResult(CdCollectRecords.ReadAsync(sourcePath,
+        await catalog.Items.ReplaceAsync(CdCollectRecords.ReadAsync(sourcePath,
             (source, token) => CdCollectParser.Parse(temporaryFiles, source, null, token, sourcePath),
-            metadata, cancellationToken), metadata.AsReadOnly());
+            metadata, cancellationToken), cancellationToken);
+        foreach (var (name, value) in metadata)
+        {
+            catalog.Properties[name] = value;
+        }
     }
 
     public async Task<long> WriteAsync(
         string destinationPath,
-        ICatalogReadRepository catalog,
-        IReadOnlyDictionary<string, object?>? metadata = null,
+        ICatalog catalog,
         CancellationToken cancellationToken = default)
     {
-        var records = catalog.ReadDocumentsAsync(cancellationToken);
-        var rows = new List<CatalogRecord>();
+        var records = catalog.Items.GetAll(cancellationToken);
+        var rows = new List<CatalogItem>();
         await foreach (var record in records.WithCancellation(cancellationToken))
         {
             rows.Add(record);

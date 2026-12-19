@@ -1,4 +1,5 @@
 using SkyCD.Testing;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -21,10 +22,10 @@ public sealed class CdCollectCapabilityTests
         IFileWriter writer = capability;
         IFileReader reader = capability;
 
-        var bytes = await writer.WriteAsync(path, new InMemoryCatalogRepository(new CatalogRecord[]
+        var bytes = await writer.WriteAsync(path, new InMemoryCatalogRepository(new CatalogItem[]
         {
-            new("disk", "Test disk", CatalogRecordKind.Media),
-            new("file", "test.txt", CatalogRecordKind.File)
+            new("disk", "Test disk", CatalogItemKind.Media),
+            new("file", "test.txt", CatalogItemKind.File)
             {
                 ParentId = "disk",
                 Size = 24,
@@ -33,14 +34,15 @@ public sealed class CdCollectCapabilityTests
         }));
 
         Assert.Equal(new FileInfo(path).Length, bytes);
-        var result = reader.ReadAsync(path);
-        var records = await result.Records.ToArrayAsync();
-        var disk = Assert.Single(records, record => record.Kind == CatalogRecordKind.Media);
-        var file = Assert.Single(records, record => record.Kind == CatalogRecordKind.File);
+        using var result = new InMemoryCatalogRepository();
+        await reader.ReadAsync(path, result);
+        var records = await result.Items.GetAll().ToArrayAsync();
+        var disk = Assert.Single(records, record => record.Kind == CatalogItemKind.Media);
+        var file = Assert.Single(records, record => record.Kind == CatalogItemKind.File);
         Assert.Equal(disk.Id, file.ParentId);
         Assert.Equal("test.txt", file.Name);
         Assert.Equal(24, file.Size);
         Assert.Equal("Example", file.Properties["Info"]);
-        Assert.Contains("importSummary", result.Metadata.Keys);
+        Assert.Contains("importSummary", result.Properties.Keys);
     }
 }

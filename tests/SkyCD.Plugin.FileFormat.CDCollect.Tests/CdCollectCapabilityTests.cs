@@ -1,11 +1,12 @@
 using SkyCD.Testing;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -19,8 +20,8 @@ public sealed class CdCollectCapabilityTests
         using var workspace = new TestWorkspace();
         var path = workspace.GetPath("catalog.db");
         var capability = new CdCollectPlugin(TestTemporaryFiles.Instance);
-        IFileWriter writer = capability;
-        IFileReader reader = capability;
+        IFileWriterCapability writer = capability;
+        IFileReaderCapability reader = capability;
 
         var bytes = await writer.WriteAsync(path, new InMemoryCatalogRepository(new CatalogItem[]
         {
@@ -29,7 +30,7 @@ public sealed class CdCollectCapabilityTests
             {
                 ParentId = "disk",
                 Size = 24,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection { ["Info"] = "Example" }
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection { ["Info"] = "Example" }
             }
         }));
 

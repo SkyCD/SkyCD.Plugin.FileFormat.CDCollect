@@ -1,4 +1,4 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -21,7 +21,7 @@ public static class CdCollectParser
     private static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
 
     public static CdCollectReportDocument Parse(
-        IPluginTemporaryFileService temporaryFiles, Stream stream,
+        ITemporaryFileService temporaryFiles, Stream stream,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default,
         string? sourcePath = null)

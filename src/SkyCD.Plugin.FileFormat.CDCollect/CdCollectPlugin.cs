@@ -1,16 +1,21 @@
+using SkyCD.SDK.FileFormats.DataLoss;
 using System.Globalization;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Linq;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.IO;
 using System.Collections.Generic;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using SkyCD.Plugin.FileFormat.CDCollect.Import;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
 using SkyCD.Plugin.FileFormat.CDCollect.Export;
 using SkyCD.Plugin.FileFormat.CDCollect.Parsing;
 
@@ -19,7 +24,7 @@ namespace SkyCD.Plugin.FileFormat.CDCollect;
 /// <summary>
 /// File format capability plugin for importing and exporting CDcollect SQLite database catalogs (*.db, *.cdcollect).
 /// </summary>
-public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) : IFileReader, IFileWriter, IContentAwareFileFormatCapability
+public sealed class CdCollectPlugin(ITemporaryFileService temporaryFiles) : IFileReaderCapability, IFileWriterCapability, IContentAwareFileFormatCapability
 {
     private static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
 
@@ -32,24 +37,17 @@ public sealed class CdCollectPlugin(IPluginTemporaryFileService temporaryFiles) 
             CanRead: true,
             CanWrite: true);
 
-    public async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
+    public async Task<FileFormatDataLossCollection> AssessDataLossAsync(string fileName,
         ICatalog catalog, CancellationToken cancellationToken = default)
     {
-        var records = catalog.Items.GetAll(cancellationToken);
-        var entries = new List<FileFormatDataLossEntry>();
-        await foreach (var record in records.WithCancellation(cancellationToken))
+        var loss = new FileFormatDataLossCollection();
+        loss.Add(FileFormatDataLossCategories.CatalogMetadata, catalog.Properties.Count);
+        await foreach (var record in catalog.Items.GetAll(cancellationToken).WithCancellation(cancellationToken))
         {
-            var properties = record.Properties.ToDictionary(static pair => pair.Key,
-                static pair => Convert.ToString(pair.Value, CultureInfo.InvariantCulture), StringComparer.Ordinal);
-            entries.Add(new FileFormatDataLossEntry(record.Id, record.ParentId, record.Name, record.Kind.ToString(),
-                record.Size, record.Status, properties)
-            { ContentsState = record.ContentsState.ToString() });
+            if (!string.IsNullOrWhiteSpace(record.Status)) loss.Add(FileFormatDataLossCategories.EntryStatuses);
         }
 
-        return FileFormatDataLossAssessmentBuilder.AssessEntries(
-            new FileFormatDataLossRequest(SupportedFormat.FormatId, fileName, entries, [], CultureInfo.CurrentUICulture.Name),
-            FileFormatEntryFieldSupport.Id | FileFormatEntryFieldSupport.ParentId |
-            FileFormatEntryFieldSupport.Kind | FileFormatEntryFieldSupport.Size | FileFormatEntryFieldSupport.Properties);
+        return loss;
     }
 
     /// <summary>

@@ -1,4 +1,4 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,7 +20,7 @@ public static class CdCollectSqlite2Parser
     private static readonly Regex Identifier = new("^\\s*(?:\"(?<name>[A-Za-z_][A-Za-z_0-9]*)\"|\\[(?<name>[A-Za-z_][A-Za-z_0-9]*)\\]|(?<name>[A-Za-z_][A-Za-z_0-9]*))\\s+(?<declaration>.+)$",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
-    public static CdCollectReportDocument Parse(IPluginTemporaryFileService temporaryFiles, Stream source, IProgress<int>? progress = null,
+    public static CdCollectReportDocument Parse(ITemporaryFileService temporaryFiles, Stream source, IProgress<int>? progress = null,
         CancellationToken cancellationToken = default, string? sourcePath = null)
     {
         using var reader = new CdCollectSqlite2Source(source, cancellationToken);

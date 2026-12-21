@@ -1,12 +1,12 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.CDCollect.Models;
-using SkyCD.SDK.Capabilities.Catalog;
+
 
 namespace SkyCD.Plugin.FileFormat.CDCollect.Import;
 
@@ -33,7 +33,7 @@ internal static class CdCollectRecords
             {
                 ParentId = (string?)row["ParentId"],
                 Size = (long)row["Size"]!,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection((Dictionary<string, object?>)row["Properties"]!)
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection((Dictionary<string, object?>)row["Properties"]!)
             };
         }
 

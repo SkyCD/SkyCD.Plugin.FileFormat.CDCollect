@@ -1,5 +1,5 @@
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.FileSystem.Temporary;
+using SkyCD.SDK.Database.Catalog.Items;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -9,7 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using Microsoft.Data.Sqlite;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using SkyCD.Plugin.FileFormat.CDCollect.Exceptions;
 
 namespace SkyCD.Plugin.FileFormat.CDCollect.Export;
@@ -25,7 +25,7 @@ internal static class CdCollectWriter
         CREATE TABLE compplugins (mime TEXT UNIQUE, program TEXT, arguments TEXT);
         """;
 
-    public static long Write(IPluginTemporaryFileService temporaryFiles, string destinationPath,
+    public static long Write(ITemporaryFileService temporaryFiles, string destinationPath,
         IReadOnlyList<CatalogItem> records, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

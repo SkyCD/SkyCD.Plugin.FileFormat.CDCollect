@@ -19,7 +19,7 @@ public sealed class CdCollectCapabilityTests
     {
         using var workspace = new TestWorkspace();
         var path = workspace.GetPath("catalog.db");
-        var capability = new CdCollectPlugin(TestTemporaryFiles.Instance);
+        var capability = new CdCollectPlugin();
         IFileWriterCapability writer = capability;
         IFileReaderCapability reader = capability;
 

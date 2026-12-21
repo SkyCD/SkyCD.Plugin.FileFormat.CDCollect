@@ -1,4 +1,3 @@
-using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -11,6 +10,9 @@ using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.FileFormat.CDCollect.Exceptions;
 using SkyCD.Plugin.FileFormat.CDCollect.Models;
 
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
+
 namespace SkyCD.Plugin.FileFormat.CDCollect.Parsing;
 
 /// <summary>
@@ -21,7 +23,7 @@ public static class CdCollectParser
     private static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
 
     public static CdCollectReportDocument Parse(
-        ITemporaryFileService temporaryFiles, Stream stream,
+        Stream stream,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default,
         string? sourcePath = null)
@@ -36,7 +38,9 @@ public static class CdCollectParser
             stream.Position = 0;
         }
 
-        using var database = temporaryFiles.CopyFromAsync(stream, "catalog.db", cancellationToken).GetAwaiter().GetResult();
+        using var databaseWorkspace = FsDirectory.CreateTempDirectory("skycd-cdcollect-");
+        using var database = FsFile.CopyToTempFileAsync(stream, databaseWorkspace.GetFilePath("catalog.db"), cancellationToken).GetAwaiter().GetResult();
+        database.Stream.Dispose();
         try
         {
             using (var headerStream = File.OpenRead(database.Path))

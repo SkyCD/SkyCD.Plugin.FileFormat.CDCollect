@@ -17,7 +17,7 @@ public sealed class CdCollectParserTests
         var dbPath = CdCollectTestHelper.EnsureSampleV4DatabaseExists(workspace);
 
         using var stream = File.OpenRead(dbPath);
-        var doc = CdCollectParser.Parse(TestTemporaryFiles.Instance, stream);
+        var doc = CdCollectParser.Parse(stream);
 
         Assert.NotNull(doc);
         Assert.Equal(4, doc.Summary.CatalogVersion);
@@ -60,7 +60,7 @@ public sealed class CdCollectParserTests
         var dbPath = CdCollectTestHelper.EnsureLegacyV0DatabaseExists(workspace);
 
         using var stream = File.OpenRead(dbPath);
-        var doc = CdCollectParser.Parse(TestTemporaryFiles.Instance, stream);
+        var doc = CdCollectParser.Parse(stream);
 
         Assert.NotNull(doc);
         Assert.Equal(0, doc.Summary.CatalogVersion);
@@ -77,7 +77,7 @@ public sealed class CdCollectParserTests
         var dbPath = CdCollectTestHelper.EnsureUnicodeDatabaseExists(workspace);
 
         using var stream = File.OpenRead(dbPath);
-        var doc = CdCollectParser.Parse(TestTemporaryFiles.Instance, stream);
+        var doc = CdCollectParser.Parse(stream);
 
         Assert.NotNull(doc);
         Assert.Equal(1, doc.Summary.MediaCount);
@@ -94,7 +94,7 @@ public sealed class CdCollectParserTests
         var dbPath = CdCollectTestHelper.EnsureEmptyDatabaseExists(workspace);
 
         using var stream = File.OpenRead(dbPath);
-        Assert.Throws<CdCollectEmptyCatalogException>(() => CdCollectParser.Parse(TestTemporaryFiles.Instance, stream));
+        Assert.Throws<CdCollectEmptyCatalogException>(() => CdCollectParser.Parse(stream));
     }
 
     [Fact]
@@ -104,13 +104,13 @@ public sealed class CdCollectParserTests
         var dbPath = CdCollectTestHelper.EnsureNonCdCollectDatabaseExists(workspace);
 
         using var stream = File.OpenRead(dbPath);
-        Assert.ThrowsAny<CdCollectInvalidFormatException>(() => CdCollectParser.Parse(TestTemporaryFiles.Instance, stream));
+        Assert.ThrowsAny<CdCollectInvalidFormatException>(() => CdCollectParser.Parse(stream));
     }
 
     [Fact]
     public void Parse_CorruptStream_ThrowsCdCollectCorruptDatabaseException()
     {
         using var stream = new MemoryStream([1, 2, 3]);
-        Assert.ThrowsAny<CdCollectCorruptDatabaseException>(() => CdCollectParser.Parse(TestTemporaryFiles.Instance, stream));
+        Assert.ThrowsAny<CdCollectCorruptDatabaseException>(() => CdCollectParser.Parse(stream));
     }
 }

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <PackageReference Include="SkyCD.Native.Sqlite2" Version="0.1.2.2817" />
+        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.6.0]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
     </ItemGroup>
     <ItemGroup>
@@ -16,7 +17,7 @@
         <AssemblyTitle>CDCollect Fileformats</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.7</Version>
+        <Version>0.1.8</Version>
         <PackageId>SkyCD.Plugin.FileFormat.CDCollect</PackageId>
         <Description>Open CDCollect catalogs made with SQLite 2 or SQLite 3. Save catalogs in the SQLite 3 format.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>

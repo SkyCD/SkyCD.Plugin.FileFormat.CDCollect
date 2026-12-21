@@ -3,7 +3,6 @@ using System.Globalization;
 using SkyCD.SDK.Database.Catalog;
 using SkyCD.SDK.Database.Catalog.Items;
 using System.Linq;
-using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -19,12 +18,15 @@ using SkyCD.SDK.FileFormats.Writing;
 using SkyCD.Plugin.FileFormat.CDCollect.Export;
 using SkyCD.Plugin.FileFormat.CDCollect.Parsing;
 
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
+
 namespace SkyCD.Plugin.FileFormat.CDCollect;
 
 /// <summary>
 /// File format capability plugin for importing and exporting CDcollect SQLite database catalogs (*.db, *.cdcollect).
 /// </summary>
-public sealed class CdCollectPlugin(ITemporaryFileService temporaryFiles) : IFileReaderCapability, IFileWriterCapability, IContentAwareFileFormatCapability
+public sealed class CdCollectPlugin : IFileReaderCapability, IFileWriterCapability, IContentAwareFileFormatCapability
 {
     private static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
 
@@ -86,7 +88,9 @@ public sealed class CdCollectPlugin(ITemporaryFileService temporaryFiles) : IFil
                 try
                 {
                     stream.Position = 0;
-                    using var database = temporaryFiles.CopyFromAsync(stream, "catalog.db").GetAwaiter().GetResult();
+                    using var databaseWorkspace = FsDirectory.CreateTempDirectory("skycd-cdcollect-");
+                    using var database = FsFile.CopyToTempFileAsync(stream, databaseWorkspace.GetFilePath("catalog.db")).GetAwaiter().GetResult();
+                    database.Stream.Dispose();
                     using var conn = new SqliteConnection(
                         $"Data Source={database.Path};Mode=ReadOnly;Pooling=False");
                     conn.Open();
@@ -117,7 +121,7 @@ public sealed class CdCollectPlugin(ITemporaryFileService temporaryFiles) : IFil
     {
         var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
         await catalog.Items.ReplaceAsync(CdCollectRecords.ReadAsync(sourcePath,
-            (source, token) => CdCollectParser.Parse(temporaryFiles, source, null, token, sourcePath),
+            (source, token) => CdCollectParser.Parse(source, null, token, sourcePath),
             metadata, cancellationToken), cancellationToken);
         foreach (var (name, value) in metadata)
         {
@@ -137,7 +141,7 @@ public sealed class CdCollectPlugin(ITemporaryFileService temporaryFiles) : IFil
             rows.Add(record);
         }
 
-        return await Task.Run(() => CdCollectWriter.Write(temporaryFiles, destinationPath, rows, cancellationToken),
+        return await Task.Run(() => CdCollectWriter.Write(destinationPath, rows, cancellationToken),
             cancellationToken).ConfigureAwait(false);
     }
 }

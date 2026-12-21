@@ -1,4 +1,3 @@
-using SkyCD.SDK.FileSystem.Temporary;
 using SkyCD.SDK.Database.Catalog.Items;
 using System;
 using System.Collections.Generic;
@@ -11,6 +10,8 @@ using System.Threading;
 using Microsoft.Data.Sqlite;
 
 using SkyCD.Plugin.FileFormat.CDCollect.Exceptions;
+
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
 
 namespace SkyCD.Plugin.FileFormat.CDCollect.Export;
 
@@ -25,7 +26,7 @@ internal static class CdCollectWriter
         CREATE TABLE compplugins (mime TEXT UNIQUE, program TEXT, arguments TEXT);
         """;
 
-    public static long Write(ITemporaryFileService temporaryFiles, string destinationPath,
+    public static long Write(string destinationPath,
         IReadOnlyList<CatalogItem> records, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -51,9 +52,10 @@ internal static class CdCollectWriter
         var children = rows.Where(r => Text(r, "ParentId").Length != 0)
             .ToLookup(r => Text(r, "ParentId"), StringComparer.Ordinal);
         var visited = new HashSet<string>(StringComparer.Ordinal);
-        using var database = temporaryFiles.Create("catalog.db");
+        using var databaseWorkspace = FsDirectory.CreateTempDirectory("skycd-cdcollect-");
+        var databasePath = databaseWorkspace.GetFilePath("catalog.db");
         using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-        { DataSource = database.Path, Pooling = false }.ConnectionString))
+        { DataSource = databasePath, Pooling = false }.ConnectionString))
         {
             connection.Open();
             using var transaction = connection.BeginTransaction();
@@ -123,7 +125,7 @@ internal static class CdCollectWriter
         }
 
         token.ThrowIfCancellationRequested();
-        using var source = File.OpenRead(database.Path);
+        using var source = File.OpenRead(databasePath);
         using var target = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         source.CopyTo(target);
         return target.Length;
